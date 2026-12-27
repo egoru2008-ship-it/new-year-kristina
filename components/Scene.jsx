@@ -1,23 +1,52 @@
 'use client'
 
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { EffectComposer, Bloom } from '@react-three/postprocessing'
 import HeartConstellation from './HeartConstellation'
 import Starfield from './Starfield'
 import Nebula from './Nebula'
+import MagicEffects from './MagicEffects'
+
+function playChime() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext
+    if (!AudioCtx) return
+    const ctx = new AudioCtx()
+    const now = ctx.currentTime
+    const freqs = [523.25, 659.25, 783.99]
+
+    freqs.forEach((freq, i) => {
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.type = 'sine'
+      osc.frequency.value = freq
+
+      gain.gain.setValueAtTime(0.0001, now + i * 0.06)
+      gain.gain.exponentialRampToValueAtTime(0.045, now + i * 0.06 + 0.03)
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.06 + 1.1)
+
+      osc.connect(gain)
+      gain.connect(ctx.destination)
+      osc.start(now + i * 0.06)
+      osc.stop(now + i * 0.06 + 1.2)
+    })
+
+    setTimeout(() => ctx.close(), 1600)
+  } catch (e) {
+    // ignore audio restrictions
+  }
+}
 
 function CameraRig() {
   const { size } = useThree()
   const aspect = size.width / size.height
   const isPortrait = aspect < 1
 
-  // На вертикальном экране отодвигаем камеру, чтобы сердце целиком влезало по ширине
   const targetZ = isPortrait
     ? Math.min(44, Math.max(30, 21 / (1.1547 * aspect)))
     : 25
 
-  // На телефоне чуть поднимаем сердце вверх, чтобы снизу было место под текст
   const targetLookY = isPortrait ? -1.8 : 0.5
 
   useFrame((state) => {
@@ -38,7 +67,7 @@ function CameraRig() {
   return null
 }
 
-function SceneContent({ onHeartComplete }) {
+function SceneContent({ onHeartComplete, burstKey }) {
   const progress = useRef(0)
   const completed = useRef(false)
 
@@ -53,6 +82,7 @@ function SceneContent({ onHeartComplete }) {
       progress.current = 1
       if (!completed.current) {
         completed.current = true
+        playChime()
         onHeartComplete?.()
       }
     }
@@ -65,7 +95,8 @@ function SceneContent({ onHeartComplete }) {
 
       <Nebula />
       <Starfield />
-      <HeartConstellation progressRef={progress} />
+      <HeartConstellation progressRef={progress} burstKey={burstKey} />
+      <MagicEffects burstKey={burstKey} />
       <CameraRig />
 
       <EffectComposer>
@@ -81,13 +112,21 @@ function SceneContent({ onHeartComplete }) {
 }
 
 export default function Scene({ onHeartComplete }) {
+  const [burstKey, setBurstKey] = useState(0)
+
+  const handlePointerDown = () => {
+    setBurstKey((k) => k + 1)
+    playChime()
+  }
+
   return (
     <Canvas
       camera={{ position: [0, 0, 30], fov: 60 }}
       gl={{ antialias: true, alpha: false }}
       dpr={[1, 2]}
+      onPointerDown={handlePointerDown}
     >
-      <SceneContent onHeartComplete={onHeartComplete} />
+      <SceneContent onHeartComplete={onHeartComplete} burstKey={burstKey} />
     </Canvas>
   )
 }

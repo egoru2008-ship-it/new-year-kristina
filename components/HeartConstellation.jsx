@@ -40,11 +40,16 @@ function useCircleTexture() {
   }, [])
 }
 
-export default function HeartConstellation({ progressRef }) {
+export default function HeartConstellation({ progressRef, burstKey }) {
   const pointsRef = useRef()
   const linesRef = useRef()
   const groupRef = useRef()
+  const pulseRef = useRef(0)
   const circleTex = useCircleTexture()
+
+  useMemo(() => {
+    if (burstKey > 0) pulseRef.current = 1
+  }, [burstKey])
 
   const data = useMemo(() => {
     const N = 500
@@ -100,9 +105,14 @@ export default function HeartConstellation({ progressRef }) {
     [data.pStart]
   )
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     const p = progressRef.current
     const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2
+
+    if (pulseRef.current > 0) {
+      pulseRef.current = Math.max(0, pulseRef.current - delta * 1.6)
+    }
+    const burstBoost = pulseRef.current * pulseRef.current
 
     if (pointsRef.current) {
       const pos = pointsRef.current.geometry.attributes.position
@@ -113,19 +123,22 @@ export default function HeartConstellation({ progressRef }) {
       pos.needsUpdate = true
 
       const pulse =
-        0.8 + Math.sin(state.clock.elapsedTime * 2) * 0.15 * Math.max(0, ease - 0.9) * 10
+        0.8 +
+        Math.sin(state.clock.elapsedTime * 2) * 0.15 * Math.max(0, ease - 0.9) * 10 +
+        burstBoost * 0.25
       pointsRef.current.material.opacity = Math.min(1, pulse)
+      pointsRef.current.material.size = 0.42 + burstBoost * 0.12
     }
 
     if (linesRef.current) {
       const segCount = Math.floor(ease * 200)
       linesRef.current.geometry.setDrawRange(0, segCount * 2)
-      linesRef.current.material.opacity = Math.max(0, (ease - 0.3) * 0.9)
+      linesRef.current.material.opacity = Math.min(1, Math.max(0, (ease - 0.3) * 0.9) + burstBoost * 0.3)
     }
 
     if (groupRef.current && ease >= 1) {
-      const s = 1 + Math.sin(state.clock.elapsedTime * 1.5) * 0.018
-      groupRef.current.scale.setScalar(s)
+      const beat = 1 + Math.sin(state.clock.elapsedTime * 1.6) * 0.015 + burstBoost * 0.08
+      groupRef.current.scale.setScalar(beat)
     }
   })
 
