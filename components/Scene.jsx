@@ -8,33 +8,35 @@ import Starfield from './Starfield'
 import Nebula from './Nebula'
 import MagicEffects from './MagicEffects'
 
+let audioCtx = null
+
 function playChime() {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext
     if (!AudioCtx) return
-    const ctx = new AudioCtx()
-    const now = ctx.currentTime
+    if (!audioCtx) audioCtx = new AudioCtx()
+    if (audioCtx.state === 'suspended') audioCtx.resume()
+
+    const now = audioCtx.currentTime
     const freqs = [523.25, 659.25, 783.99]
 
     freqs.forEach((freq, i) => {
-      const osc = ctx.createOscillator()
-      const gain = ctx.createGain()
+      const osc = audioCtx.createOscillator()
+      const gain = audioCtx.createGain()
       osc.type = 'sine'
       osc.frequency.value = freq
 
       gain.gain.setValueAtTime(0.0001, now + i * 0.06)
-      gain.gain.exponentialRampToValueAtTime(0.045, now + i * 0.06 + 0.03)
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.06 + 1.1)
+      gain.gain.exponentialRampToValueAtTime(0.035, now + i * 0.06 + 0.03)
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.06 + 0.9)
 
       osc.connect(gain)
-      gain.connect(ctx.destination)
+      gain.connect(audioCtx.destination)
       osc.start(now + i * 0.06)
-      osc.stop(now + i * 0.06 + 1.2)
+      osc.stop(now + i * 0.06 + 1.0)
     })
-
-    setTimeout(() => ctx.close(), 1600)
   } catch (e) {
-    // ignore audio restrictions
+    // ignore
   }
 }
 
@@ -54,9 +56,9 @@ function CameraRig() {
     const t = clock.elapsedTime
 
     const parallaxX =
-      pointer.x * (isPortrait ? 1.2 : 2.5) + Math.sin(t * 0.15) * (isPortrait ? 0.6 : 1.5)
+      pointer.x * (isPortrait ? 1.0 : 2.2) + Math.sin(t * 0.15) * (isPortrait ? 0.5 : 1.2)
     const parallaxY =
-      pointer.y * (isPortrait ? 0.8 : 1.8) + Math.cos(t * 0.2) * 0.6
+      pointer.y * (isPortrait ? 0.7 : 1.5) + Math.cos(t * 0.2) * 0.5
 
     camera.position.x += (parallaxX - camera.position.x) * 0.04
     camera.position.y += (parallaxY - camera.position.y) * 0.04
@@ -70,6 +72,8 @@ function CameraRig() {
 function SceneContent({ onHeartComplete, burstKey }) {
   const progress = useRef(0)
   const completed = useRef(false)
+  const { size } = useThree()
+  const isMobile = size.width < 768
 
   useFrame((state) => {
     const t = state.clock.elapsedTime
@@ -82,7 +86,6 @@ function SceneContent({ onHeartComplete, burstKey }) {
       progress.current = 1
       if (!completed.current) {
         completed.current = true
-        playChime()
         onHeartComplete?.()
       }
     }
@@ -99,10 +102,10 @@ function SceneContent({ onHeartComplete, burstKey }) {
       <MagicEffects burstKey={burstKey} />
       <CameraRig />
 
-      <EffectComposer>
+      <EffectComposer multisampling={0}>
         <Bloom
-          intensity={1.05}
-          luminanceThreshold={0.3}
+          intensity={isMobile ? 0.8 : 1.0}
+          luminanceThreshold={0.32}
           luminanceSmoothing={0.9}
           mipmapBlur
         />
@@ -113,8 +116,12 @@ function SceneContent({ onHeartComplete, burstKey }) {
 
 export default function Scene({ onHeartComplete }) {
   const [burstKey, setBurstKey] = useState(0)
+  const lastClick = useRef(0)
 
   const handlePointerDown = () => {
+    const now = performance.now()
+    if (now - lastClick.current < 280) return
+    lastClick.current = now
     setBurstKey((k) => k + 1)
     playChime()
   }
@@ -122,8 +129,12 @@ export default function Scene({ onHeartComplete }) {
   return (
     <Canvas
       camera={{ position: [0, 0, 30], fov: 60 }}
-      gl={{ antialias: true, alpha: false }}
-      dpr={[1, 2]}
+      gl={{
+        antialias: true,
+        alpha: false,
+        powerPreference: 'high-performance',
+      }}
+      dpr={[1, 1.5]}
       onPointerDown={handlePointerDown}
     >
       <SceneContent onHeartComplete={onHeartComplete} burstKey={burstKey} />

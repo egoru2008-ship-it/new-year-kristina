@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useMemo } from 'react'
+import { useRef, useMemo, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 
@@ -45,14 +45,15 @@ export default function HeartConstellation({ progressRef, burstKey }) {
   const linesRef = useRef()
   const groupRef = useRef()
   const pulseRef = useRef(0)
+  const formedRef = useRef(false)
   const circleTex = useCircleTexture()
 
-  useMemo(() => {
+  useEffect(() => {
     if (burstKey > 0) pulseRef.current = 1
   }, [burstKey])
 
   const data = useMemo(() => {
-    const N = 500
+    const N = 440
     const pStart = new Float32Array(N * 3)
     const pTarget = new Float32Array(N * 3)
     const pColors = new Float32Array(N * 3)
@@ -82,7 +83,7 @@ export default function HeartConstellation({ progressRef, burstKey }) {
       }
     }
 
-    const NL = 200
+    const NL = 180
     const lineArr = []
     for (let i = 0; i < NL; i++) {
       const t1 = (i / NL) * Math.PI * 2
@@ -97,6 +98,7 @@ export default function HeartConstellation({ progressRef, burstKey }) {
       pTarget,
       pColors,
       linePositions: new Float32Array(lineArr),
+      lineCount: NL,
     }
   }, [])
 
@@ -110,11 +112,12 @@ export default function HeartConstellation({ progressRef, burstKey }) {
     const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2
 
     if (pulseRef.current > 0) {
-      pulseRef.current = Math.max(0, pulseRef.current - delta * 1.6)
+      pulseRef.current = Math.max(0, pulseRef.current - delta * 1.8)
     }
     const burstBoost = pulseRef.current * pulseRef.current
 
-    if (pointsRef.current) {
+    // Пересчитываем позиции только пока идёт сборка сердца
+    if (!formedRef.current && pointsRef.current) {
       const pos = pointsRef.current.geometry.attributes.position
       const arr = pos.array
       for (let i = 0; i < arr.length; i++) {
@@ -122,22 +125,37 @@ export default function HeartConstellation({ progressRef, burstKey }) {
       }
       pos.needsUpdate = true
 
+      if (linesRef.current) {
+        const segCount = Math.floor(ease * data.lineCount)
+        linesRef.current.geometry.setDrawRange(0, segCount * 2)
+      }
+
+      if (ease >= 1) {
+        formedRef.current = true
+        if (linesRef.current) {
+          linesRef.current.geometry.setDrawRange(0, data.lineCount * 2)
+        }
+      }
+    }
+
+    if (pointsRef.current) {
       const pulse =
         0.8 +
-        Math.sin(state.clock.elapsedTime * 2) * 0.15 * Math.max(0, ease - 0.9) * 10 +
-        burstBoost * 0.25
+        Math.sin(state.clock.elapsedTime * 2) * 0.12 +
+        burstBoost * 0.22
       pointsRef.current.material.opacity = Math.min(1, pulse)
-      pointsRef.current.material.size = 0.42 + burstBoost * 0.12
     }
 
     if (linesRef.current) {
-      const segCount = Math.floor(ease * 200)
-      linesRef.current.geometry.setDrawRange(0, segCount * 2)
-      linesRef.current.material.opacity = Math.min(1, Math.max(0, (ease - 0.3) * 0.9) + burstBoost * 0.3)
+      linesRef.current.material.opacity = Math.min(
+        1,
+        Math.max(0, (ease - 0.3) * 0.9) + burstBoost * 0.3
+      )
     }
 
     if (groupRef.current && ease >= 1) {
-      const beat = 1 + Math.sin(state.clock.elapsedTime * 1.6) * 0.015 + burstBoost * 0.08
+      const beat =
+        1 + Math.sin(state.clock.elapsedTime * 1.6) * 0.015 + burstBoost * 0.075
       groupRef.current.scale.setScalar(beat)
     }
   })
