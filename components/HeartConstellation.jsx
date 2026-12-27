@@ -16,10 +16,35 @@ function heartPoint(t, scale = 0.5, yOffset = 1) {
   return [x, y]
 }
 
+function useCircleTexture() {
+  return useMemo(() => {
+    const size = 64
+    const canvas = document.createElement('canvas')
+    canvas.width = size
+    canvas.height = size
+    const ctx = canvas.getContext('2d')
+    const grad = ctx.createRadialGradient(
+      size / 2,
+      size / 2,
+      0,
+      size / 2,
+      size / 2,
+      size / 2
+    )
+    grad.addColorStop(0, 'rgba(255,255,255,1)')
+    grad.addColorStop(0.35, 'rgba(255,255,255,0.85)')
+    grad.addColorStop(1, 'rgba(255,255,255,0)')
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, size, size)
+    return new THREE.CanvasTexture(canvas)
+  }, [])
+}
+
 export default function HeartConstellation({ progressRef }) {
   const pointsRef = useRef()
   const linesRef = useRef()
   const groupRef = useRef()
+  const circleTex = useCircleTexture()
 
   const data = useMemo(() => {
     const N = 500
@@ -28,7 +53,6 @@ export default function HeartConstellation({ progressRef }) {
     const pColors = new Float32Array(N * 3)
 
     for (let i = 0; i < N; i++) {
-      // random start in sphere
       const r = 18 + Math.random() * 45
       const theta = Math.random() * Math.PI * 2
       const phi = Math.acos(2 * Math.random() - 1)
@@ -36,18 +60,16 @@ export default function HeartConstellation({ progressRef }) {
       pStart[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta)
       pStart[i * 3 + 2] = r * Math.cos(phi)
 
-      // heart target
       const t = (i / N) * Math.PI * 2
       const [hx, hy] = heartPoint(t)
-      pTarget[i * 3] = hx + (Math.random() - 0.5) * 0.3
-      pTarget[i * 3 + 1] = hy + (Math.random() - 0.5) * 0.3
-      pTarget[i * 3 + 2] = (Math.random() - 0.5) * 2
+      pTarget[i * 3] = hx + (Math.random() - 0.5) * 0.25
+      pTarget[i * 3 + 1] = hy + (Math.random() - 0.5) * 0.25
+      pTarget[i * 3 + 2] = (Math.random() - 0.5) * 1.6
 
-      // colors
-      if (Math.random() < 0.5) {
+      if (Math.random() < 0.55) {
         pColors[i * 3] = 1.0
-        pColors[i * 3 + 1] = 0.4 + Math.random() * 0.4
-        pColors[i * 3 + 2] = 0.7 + Math.random() * 0.3
+        pColors[i * 3 + 1] = 0.45 + Math.random() * 0.35
+        pColors[i * 3 + 2] = 0.75 + Math.random() * 0.25
       } else {
         pColors[i * 3] = 1.0
         pColors[i * 3 + 1] = 0.9 + Math.random() * 0.1
@@ -55,7 +77,6 @@ export default function HeartConstellation({ progressRef }) {
       }
     }
 
-    // Lines (heart outline)
     const NL = 200
     const lineArr = []
     for (let i = 0; i < NL; i++) {
@@ -71,7 +92,6 @@ export default function HeartConstellation({ progressRef }) {
       pTarget,
       pColors,
       linePositions: new Float32Array(lineArr),
-      totalLineVerts: NL * 2,
     }
   }, [])
 
@@ -82,10 +102,8 @@ export default function HeartConstellation({ progressRef }) {
 
   useFrame((state) => {
     const p = progressRef.current
-    // easeInOutQuad
     const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2
 
-    // Points
     if (pointsRef.current) {
       const pos = pointsRef.current.geometry.attributes.position
       const arr = pos.array
@@ -94,22 +112,19 @@ export default function HeartConstellation({ progressRef }) {
       }
       pos.needsUpdate = true
 
-      // Pulsing brightness when complete
       const pulse =
-        0.85 + Math.sin(state.clock.elapsedTime * 2) * 0.15 * Math.max(0, ease - 0.9) * 10
+        0.8 + Math.sin(state.clock.elapsedTime * 2) * 0.15 * Math.max(0, ease - 0.9) * 10
       pointsRef.current.material.opacity = Math.min(1, pulse)
     }
 
-    // Lines (draw-in effect)
     if (linesRef.current) {
       const segCount = Math.floor(ease * 200)
       linesRef.current.geometry.setDrawRange(0, segCount * 2)
-      linesRef.current.material.opacity = Math.max(0, (ease - 0.3) * 1.5)
+      linesRef.current.material.opacity = Math.max(0, (ease - 0.3) * 0.9)
     }
 
-    // Subtle scale pulse
     if (groupRef.current && ease >= 1) {
-      const s = 1 + Math.sin(state.clock.elapsedTime * 1.5) * 0.02
+      const s = 1 + Math.sin(state.clock.elapsedTime * 1.5) * 0.018
       groupRef.current.scale.setScalar(s)
     }
   })
@@ -125,11 +140,13 @@ export default function HeartConstellation({ progressRef }) {
           <bufferAttribute attach="attributes-color" args={[data.pColors, 3]} />
         </bufferGeometry>
         <pointsMaterial
-          size={0.7}
+          map={circleTex}
+          size={0.42}
           sizeAttenuation
           vertexColors
           transparent
-          opacity={0.95}
+          opacity={0.9}
+          alphaTest={0.01}
           depthWrite={false}
           blending={THREE.AdditiveBlending}
         />

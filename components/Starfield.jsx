@@ -4,8 +4,33 @@ import { useRef, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 
+function useCircleTexture() {
+  return useMemo(() => {
+    const size = 64
+    const canvas = document.createElement('canvas')
+    canvas.width = size
+    canvas.height = size
+    const ctx = canvas.getContext('2d')
+    const grad = ctx.createRadialGradient(
+      size / 2,
+      size / 2,
+      0,
+      size / 2,
+      size / 2,
+      size / 2
+    )
+    grad.addColorStop(0, 'rgba(255,255,255,1)')
+    grad.addColorStop(0.4, 'rgba(255,255,255,0.6)')
+    grad.addColorStop(1, 'rgba(255,255,255,0)')
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, size, size)
+    return new THREE.CanvasTexture(canvas)
+  }, [])
+}
+
 export default function Starfield() {
   const pointsRef = useRef()
+  const circleTex = useCircleTexture()
 
   const [positions, colors] = useMemo(() => {
     const count = 3000
@@ -53,11 +78,13 @@ export default function Starfield() {
         <bufferAttribute attach="attributes-color" args={[colors, 3]} />
       </bufferGeometry>
       <pointsMaterial
-        size={0.9}
+        map={circleTex}
+        size={1.1}
         sizeAttenuation
         vertexColors
         transparent
-        opacity={0.9}
+        opacity={0.85}
+        alphaTest={0.01}
         depthWrite={false}
         blending={THREE.AdditiveBlending}
       />

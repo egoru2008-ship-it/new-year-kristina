@@ -13,7 +13,7 @@ export default function Home() {
     <main
       style={{
         width: '100vw',
-        height: '100vh',
+        height: '100dvh',
         position: 'relative',
         overflow: 'hidden',
         background: '#000008',

@@ -7,35 +7,38 @@ export default function Message({ visible }) {
     <AnimatePresence>
       {visible && (
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 30 }}
-          transition={{ duration: 1.5, ease: 'easeOut' }}
+          exit={{ opacity: 0, y: 24 }}
+          transition={{ duration: 1.4, ease: 'easeOut' }}
           style={{
             position: 'absolute',
-            bottom: '7%',
-            left: 0,
-            right: 0,
+            inset: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'flex-end',
+            alignItems: 'center',
             textAlign: 'center',
+            padding: '0 16px calc(env(safe-area-inset-bottom, 0px) + 28px)',
             zIndex: 10,
             pointerEvents: 'none',
-            padding: '0 1rem',
           }}
         >
           <motion.h1
-            initial={{ opacity: 0, letterSpacing: '0.6em' }}
-            animate={{ opacity: 1, letterSpacing: '0.04em' }}
-            transition={{ duration: 2, delay: 0.2 }}
+            initial={{ opacity: 0, letterSpacing: '0.35em' }}
+            animate={{ opacity: 1, letterSpacing: '0.03em' }}
+            transition={{ duration: 1.8, delay: 0.2 }}
             style={{
-              fontSize: 'clamp(1.8rem, 6vw, 4rem)',
+              fontSize: 'clamp(1.65rem, 6.5vw, 3.8rem)',
+              lineHeight: 1.2,
               fontWeight: 700,
               background:
-                'linear-gradient(135deg, #ff5fa2 0%, #ff9ecf 50%, #ffffff 100%)',
+                'linear-gradient(135deg, #ff5fa2 0%, #ff9ecf 55%, #ffffff 100%)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
               backgroundClip: 'text',
-              marginBottom: '1rem',
-              filter: 'drop-shadow(0 0 30px rgba(255, 95, 162, 0.6))',
+              marginBottom: '0.55rem',
+              filter: 'drop-shadow(0 0 24px rgba(255, 95, 162, 0.55))',
             }}
           >
             Я тебя люблю, Кристина
@@ -44,11 +47,11 @@ export default function Message({ visible }) {
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: 1.5, delay: 1.4 }}
+            transition={{ duration: 1.4, delay: 1.1 }}
             style={{
-              fontSize: 'clamp(0.85rem, 2vw, 1.15rem)',
-              color: 'rgba(255, 255, 255, 0.7)',
-              letterSpacing: '0.22em',
+              fontSize: 'clamp(0.78rem, 3vw, 1.1rem)',
+              color: 'rgba(255, 255, 255, 0.78)',
+              letterSpacing: '0.14em',
               fontWeight: 300,
             }}
           >
@@ -58,12 +61,12 @@ export default function Message({ visible }) {
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: 1.5, delay: 2.4 }}
+            transition={{ duration: 1.4, delay: 1.8 }}
             style={{
-              fontSize: 'clamp(0.75rem, 1.5vw, 0.95rem)',
-              color: 'rgba(255, 255, 255, 0.45)',
-              letterSpacing: '0.15em',
-              marginTop: '1.2rem',
+              fontSize: 'clamp(0.72rem, 2.5vw, 0.92rem)',
+              color: 'rgba(255, 255, 255, 0.5)',
+              letterSpacing: '0.12em',
+              marginTop: '0.55rem',
               fontStyle: 'italic',
             }}
           >
